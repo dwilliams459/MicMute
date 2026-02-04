@@ -1,5 +1,4 @@
-﻿using AudioSwitcher.AudioApi.CoreAudio;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -34,8 +33,8 @@ namespace MicMute
     }
     public class ComboboxItem
     {
-        public string Text { get; set; }
-        public string deviceId { get; set; }
+        public string Text { get; set; } = string.Empty;
+        public string deviceId { get; set; } = string.Empty;
 
         public override string ToString()
         {

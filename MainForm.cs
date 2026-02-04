@@ -1,43 +1,40 @@
-﻿using AudioSwitcher.AudioApi;
-using AudioSwitcher.AudioApi.CoreAudio;
+﻿using MicMute.Audio;
 using Microsoft.Win32;
 using Shortcut;
 using System;
 using System.Drawing;
 using System.IO;
 using System.Media;
-using System.Reactive;
 using System.Windows.Forms;
-
 
 namespace MicMute
 {
     public partial class MainForm : Form
     {
         const string DEFAULT_RECORDING_DEVICE = "Default recording device";
-        public CoreAudioController AudioController = new CoreAudioController();
+        private readonly NaudioMicrophoneDeviceProvider deviceProvider;
+        private readonly MicrophoneDeviceService deviceService;
         private readonly HotkeyBinder hotkeyBinder = new HotkeyBinder();
         private readonly RegistryKey registryKey = Registry.CurrentUser.CreateSubKey(@"SOFTWARE\MicMute");
-        
+
         // toggle
         private readonly string registryKeyName = "Hotkey";
-        private Hotkey hotkey;
+        private Hotkey? hotkey;
 
         // mute
         private readonly string registryKeyMute = "HotkeyMute";
-        private Hotkey muteHotkey;
+        private Hotkey? muteHotkey;
 
         // unmute
         private readonly string registryKeyUnmute = "HotkeyUnmute";
-        private Hotkey unMuteHotkey;
+        private Hotkey? unMuteHotkey;
 
         private readonly string registryDeviceId = "DeviceId";
         private readonly string registryDeviceName = "DeviceName";
 
-        private string selectedDeviceId;
-        private string selectedDeviceName;
-        private MicSelectorForm micSelectorForm;
-
+        private string selectedDeviceId = string.Empty;
+        private string selectedDeviceName = DEFAULT_RECORDING_DEVICE;
+        private MicSelectorForm? micSelectorForm;
 
         enum MicStatus
         {
@@ -45,21 +42,34 @@ namespace MicMute
         }
         private MicStatus currentStatus;
 
-        private bool myVisible; 
+        private bool myVisible;
         public bool MyVisible
         {
             get { return myVisible; }
             set { myVisible = value; Visible = value; }
         }
 
+        Icon iconOff = Properties.Resources.off;
+        Icon iconOn = Properties.Resources.on;
+        Icon iconError = Properties.Resources.error;
+
         public MainForm()
         {
             InitializeComponent();
+            deviceProvider = new NaudioMicrophoneDeviceProvider();
+            deviceService = new MicrophoneDeviceService(deviceProvider);
+            deviceService.SelectedDeviceChanged += DeviceService_SelectedDeviceChanged;
+            deviceService.SelectedDeviceMuteStateChanged += DeviceService_SelectedDeviceMuteStateChanged;
         }
 
-        private void OnNextDevice(DeviceChangedArgs next)
+        private void DeviceService_SelectedDeviceChanged(object? sender, IMicrophoneDevice? device)
         {
-            UpdateSelectedDevice();
+            UpdateStatus(device);
+        }
+
+        private void DeviceService_SelectedDeviceMuteStateChanged(object? sender, bool isMuted)
+        {
+            UpdateStatus(deviceService.SelectedDevice);
         }
 
         private void MyHide()
@@ -79,70 +89,61 @@ namespace MicMute
         private void MainForm_Load(object sender, EventArgs e)
         {
             MyHide();
-            selectedDeviceId = (string)registryKey.GetValue(registryDeviceId) ?? "";
-            selectedDeviceName = (string)registryKey.GetValue(registryDeviceName) ?? DEFAULT_RECORDING_DEVICE;
+            selectedDeviceId = registryKey.GetValue(registryDeviceId) as string ?? string.Empty;
+            selectedDeviceName = registryKey.GetValue(registryDeviceName) as string ?? DEFAULT_RECORDING_DEVICE;
 
             UpdateSelectedDevice();
-            AudioController.AudioDeviceChanged.Subscribe(OnNextDevice);
-            
+
             // toggle
-            var hotkeyValue = registryKey.GetValue(registryKeyName);
-            if (hotkeyValue != null)
+            var hotkeyValue = registryKey.GetValue(registryKeyName) as string;
+            if (!string.IsNullOrWhiteSpace(hotkeyValue))
             {
                 var converter = new Shortcut.Forms.HotkeyConverter();
-                hotkey = (Hotkey)converter.ConvertFromString(hotkeyValue.ToString());
-                if (!hotkeyBinder.IsHotkeyAlreadyBound(hotkey)) hotkeyBinder.Bind(hotkey).To(ToggleMicStatus);
+                if (converter.ConvertFromString(hotkeyValue) is Hotkey convertedHotkey)
+                {
+                    hotkey = convertedHotkey;
+                    if (!hotkeyBinder.IsHotkeyAlreadyBound(hotkey))
+                    {
+                        hotkeyBinder.Bind(hotkey).To(ToggleMicStatus);
+                    }
+                }
             }
 
-            // mute 
-            hotkeyValue = registryKey.GetValue(registryKeyMute);
-            if (hotkeyValue != null)
+            // mute
+            hotkeyValue = registryKey.GetValue(registryKeyMute) as string;
+            if (!string.IsNullOrWhiteSpace(hotkeyValue))
             {
                 var converter = new Shortcut.Forms.HotkeyConverter();
-                muteHotkey = (Hotkey)converter.ConvertFromString(hotkeyValue.ToString());
-                if (!hotkeyBinder.IsHotkeyAlreadyBound(muteHotkey)) hotkeyBinder.Bind(muteHotkey).To(MuteMicStatus);
+                if (converter.ConvertFromString(hotkeyValue) is Hotkey convertedMuteHotkey)
+                {
+                    muteHotkey = convertedMuteHotkey;
+                    if (!hotkeyBinder.IsHotkeyAlreadyBound(muteHotkey))
+                    {
+                        hotkeyBinder.Bind(muteHotkey).To(MuteMicStatus);
+                    }
+                }
             }
 
-            // unmute 
-            hotkeyValue = registryKey.GetValue(registryKeyUnmute);
-            if (hotkeyValue != null)
+            // unmute
+            hotkeyValue = registryKey.GetValue(registryKeyUnmute) as string;
+            if (!string.IsNullOrWhiteSpace(hotkeyValue))
             {
                 var converter = new Shortcut.Forms.HotkeyConverter();
-                unMuteHotkey = (Hotkey)converter.ConvertFromString(hotkeyValue.ToString());
-                if (!hotkeyBinder.IsHotkeyAlreadyBound(unMuteHotkey)) hotkeyBinder.Bind(unMuteHotkey).To(UnMuteMicStatus);
+                if (converter.ConvertFromString(hotkeyValue) is Hotkey convertedUnmuteHotkey)
+                {
+                    unMuteHotkey = convertedUnmuteHotkey;
+                    if (!hotkeyBinder.IsHotkeyAlreadyBound(unMuteHotkey))
+                    {
+                        hotkeyBinder.Bind(unMuteHotkey).To(UnMuteMicStatus);
+                    }
+                }
             }
-
-            //AudioController.AudioDeviceChanged.Subscribe(x =>
-            //{
-            //    Debug.WriteLine("{0} - {1}", x.Device.Name, x.ChangedType.ToString());
-            //});
-        }
-
-        private void OnMuteChanged(DeviceMuteChangedArgs next)
-        {
-            UpdateStatus(next.Device);
-        }
-
-        IDisposable muteChangedSubscription;
-        public void UpdateDevice(IDevice device)
-        {
-            muteChangedSubscription?.Dispose();
-            muteChangedSubscription = device?.MuteChanged.Subscribe(OnMuteChanged);
-            UpdateStatus(device);
-        }
-        public IDevice getSelectedDevice()
-        {
-            return selectedDeviceId == "" ? AudioController.DefaultCaptureDevice : AudioController.GetDevice(new Guid(selectedDeviceId), DeviceState.Active);
         }
 
         public void UpdateSelectedDevice()
         {
-            UpdateDevice(getSelectedDevice());
+            deviceService.SelectDevice(selectedDeviceId);
         }
-
-        Icon iconOff = Properties.Resources.off;
-        Icon iconOn = Properties.Resources.on;
-        Icon iconError = Properties.Resources.error;
 
         public void PlaySound(string relativePath)
         {
@@ -154,19 +155,24 @@ namespace MicMute
             }
         }
 
-        public void UpdateStatus(IDevice device)
+        public void UpdateStatus(IMicrophoneDevice? device)
         {
-            MicStatus newStatus = (device != null) ? (device.IsMuted ? MicStatus.Off : MicStatus.On) : MicStatus.Error;
+            if (device != null)
+            {
+                selectedDeviceName = device.FullName;
+            }
+
+            MicStatus newStatus = device == null ? MicStatus.Error : (device.IsMuted ? MicStatus.Off : MicStatus.On);
             bool playSound = currentStatus != MicStatus.Initial && currentStatus != newStatus;
             currentStatus = newStatus;
             switch (currentStatus)
             {
                 case MicStatus.On:
-                    UpdateIcon(iconOn, device.FullName);
+                    UpdateIcon(iconOn, device?.FullName ?? selectedDeviceName ?? DEFAULT_RECORDING_DEVICE);
                     if (playSound) PlaySound("on.wav");
                     break;
                 case MicStatus.Off:
-                    UpdateIcon(iconOff, device.FullName);
+                    UpdateIcon(iconOff, device?.FullName ?? selectedDeviceName ?? DEFAULT_RECORDING_DEVICE);
                     if (playSound) PlaySound("off.wav");
                     break;
                 case MicStatus.Error:
@@ -177,23 +183,24 @@ namespace MicMute
         }
         private void UpdateIcon(Icon icon, string tooltipText)
         {
+            var caption = tooltipText ?? string.Empty;
             this.icon.Icon = icon;
-            this.icon.Text = tooltipText.Substring(0, Math.Min(tooltipText.Length, 63));
+            this.icon.Text = caption.Substring(0, Math.Min(caption.Length, 63));
         }
 
         public async void ToggleMicStatus()
         {
-            await getSelectedDevice()?.ToggleMuteAsync();
+            await deviceService.ToggleMuteAsync();
         }
 
         public async void MuteMicStatus()
         {
-            await getSelectedDevice()?.SetMuteAsync(true);
+            await deviceService.SetMuteAsync(true);
         }
 
         public async void UnMuteMicStatus()
         {
-            await getSelectedDevice()?.SetMuteAsync(false);
+            await deviceService.SetMuteAsync(false);
         }
 
         private void Icon_MouseClick(object sender, MouseEventArgs e)
@@ -318,47 +325,49 @@ namespace MicMute
 
             ComboboxItem defaultItem = new ComboboxItem();
             defaultItem.Text = DEFAULT_RECORDING_DEVICE;
-            defaultItem.deviceId = "";
+            defaultItem.deviceId = string.Empty;
             comboBox.Items.Add(defaultItem);
 
-            if (selectedDeviceId == "")
+            if (string.IsNullOrEmpty(selectedDeviceId))
             {
                 registryExists = true;
                 comboBox.SelectedIndex = comboBox.Items.Count - 1;
             }
 
-            foreach (CoreAudioDevice device in AudioController.GetCaptureDevices())
+            foreach (var deviceInfo in deviceService.GetCaptureDevices())
             {
-                if (device.State == DeviceState.Active)
-                {
-                    ComboboxItem item = new ComboboxItem();
-                    item.Text = device.FullName;
-                    item.deviceId = device.Id.ToString();
-                    comboBox.Items.Add(item);
+                ComboboxItem item = new ComboboxItem();
+                item.Text = deviceInfo.Name;
+                item.deviceId = deviceInfo.Id;
+                comboBox.Items.Add(item);
 
-                    if (item.deviceId == selectedDeviceId)
-                    {
-                        registryExists = true;
-                        comboBox.SelectedIndex = comboBox.Items.Count - 1;
-                    }
+                if (item.deviceId == selectedDeviceId)
+                {
+                    registryExists = true;
+                    comboBox.SelectedIndex = comboBox.Items.Count - 1;
                 }
             }
 
-            if (!registryExists) {
+            if (!registryExists)
+            {
                 ComboboxItem item = new ComboboxItem();
-                item.Text = "(unavailable) " + registryDeviceName.ToString();
-                item.deviceId = selectedDeviceId.ToString();
+                item.Text = "(unavailable) " + selectedDeviceName;
+                item.deviceId = selectedDeviceId;
                 comboBox.Items.Add(item);
                 comboBox.SelectedIndex = comboBox.Items.Count - 1;
             }
             DialogResult result = micSelectorForm.ShowDialog();
             Console.WriteLine(result);
-            ComboboxItem selectedItem = (ComboboxItem)comboBox.SelectedItem;
+            if (comboBox.SelectedItem is not ComboboxItem selectedItem)
+            {
+                micSelectorForm.Dispose();
+                return;
+            }
 
-            registryKey.SetValue(registryDeviceId, selectedItem.deviceId);
+            registryKey.SetValue(registryDeviceId, selectedItem.deviceId ?? string.Empty);
             registryKey.SetValue(registryDeviceName, selectedItem.Text);
             selectedDeviceName = selectedItem.Text;
-            selectedDeviceId = selectedItem.deviceId;
+            selectedDeviceId = selectedItem.deviceId ?? string.Empty;
 
             micSelectorForm.Dispose();
 

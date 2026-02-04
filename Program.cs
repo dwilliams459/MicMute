@@ -8,7 +8,7 @@ namespace MicMute
 {
     static class Program
     {
-        public static MainForm mf = null;
+        public static MainForm? mf;
 
         /// <summary>
         /// The main entry point for the application.

@@ -5,16 +5,42 @@ VisualStudioVersion = 16.0.29230.47
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MicMute", "MicMute.csproj", "{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MicMute.Tests", "MicMute.Tests\MicMute.Tests.csproj", "{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
 		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Debug|x64.Build.0 = Debug|Any CPU
+		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Debug|x86.Build.0 = Debug|Any CPU
 		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Release|x64.ActiveCfg = Release|Any CPU
+		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Release|x64.Build.0 = Release|Any CPU
+		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Release|x86.ActiveCfg = Release|Any CPU
+		{0FD9EB53-0332-48A1-BFB3-4CBA95F37FDC}.Release|x86.Build.0 = Release|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Debug|x64.Build.0 = Debug|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Debug|x86.Build.0 = Debug|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Release|x64.ActiveCfg = Release|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Release|x64.Build.0 = Release|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Release|x86.ActiveCfg = Release|Any CPU
+		{3E37B514-BBF0-4FEE-9A96-13E9B08E5EED}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
