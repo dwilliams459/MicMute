@@ -40,6 +40,7 @@
             this.hotkeyTextBox = new Shortcut.Forms.HotkeyTextBox();
             this.label1 = new System.Windows.Forms.Label();
             this.buttonReset = new System.Windows.Forms.Button();
+            this.buttonShiftPrtScn = new System.Windows.Forms.Button();
             this.label2 = new System.Windows.Forms.Label();
             this.muteTextBox = new Shortcut.Forms.HotkeyTextBox();
             this.muteReset = new System.Windows.Forms.Button();
@@ -121,11 +122,23 @@
             this.buttonReset.UseVisualStyleBackColor = true;
             this.buttonReset.Click += new System.EventHandler(this.ButtonReset_Click);
             // 
+            // buttonShiftPrtScn
+            // 
+            this.buttonShiftPrtScn.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
+            this.buttonShiftPrtScn.Location = new System.Drawing.Point(24, 132);
+            this.buttonShiftPrtScn.Margin = new System.Windows.Forms.Padding(6);
+            this.buttonShiftPrtScn.Name = "buttonShiftPrtScn";
+            this.buttonShiftPrtScn.Size = new System.Drawing.Size(336, 50);
+            this.buttonShiftPrtScn.TabIndex = 4;
+            this.buttonShiftPrtScn.Text = "Set Shift + PrtScn";
+            this.buttonShiftPrtScn.UseVisualStyleBackColor = true;
+            this.buttonShiftPrtScn.Click += new System.EventHandler(this.ButtonShiftPrtScn_Click);
+            // 
             // label2
             // 
             this.label2.AutoSize = true;
             this.label2.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label2.Location = new System.Drawing.Point(26, 148);
+            this.label2.Location = new System.Drawing.Point(26, 206);
             this.label2.Margin = new System.Windows.Forms.Padding(6, 0, 6, 0);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(631, 37);
@@ -136,7 +149,7 @@
             // 
             this.muteTextBox.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.muteTextBox.Hotkey = null;
-            this.muteTextBox.Location = new System.Drawing.Point(24, 201);
+            this.muteTextBox.Location = new System.Drawing.Point(24, 259);
             this.muteTextBox.Margin = new System.Windows.Forms.Padding(6);
             this.muteTextBox.Name = "muteTextBox";
             this.muteTextBox.Size = new System.Drawing.Size(494, 44);
@@ -146,7 +159,7 @@
             // muteReset
             // 
             this.muteReset.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.muteReset.Location = new System.Drawing.Point(530, 201);
+            this.muteReset.Location = new System.Drawing.Point(530, 259);
             this.muteReset.Margin = new System.Windows.Forms.Padding(6);
             this.muteReset.Name = "muteReset";
             this.muteReset.Size = new System.Drawing.Size(154, 50);
@@ -159,7 +172,7 @@
             // 
             this.label3.AutoSize = true;
             this.label3.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.label3.Location = new System.Drawing.Point(26, 267);
+            this.label3.Location = new System.Drawing.Point(26, 325);
             this.label3.Margin = new System.Windows.Forms.Padding(6, 0, 6, 0);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(667, 37);
@@ -169,7 +182,7 @@
             // unmuteReset
             // 
             this.unmuteReset.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
-            this.unmuteReset.Location = new System.Drawing.Point(530, 310);
+            this.unmuteReset.Location = new System.Drawing.Point(530, 378);
             this.unmuteReset.Margin = new System.Windows.Forms.Padding(6);
             this.unmuteReset.Name = "unmuteReset";
             this.unmuteReset.Size = new System.Drawing.Size(154, 50);
@@ -182,7 +195,7 @@
             // 
             this.unmuteTextBox.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.unmuteTextBox.Hotkey = null;
-            this.unmuteTextBox.Location = new System.Drawing.Point(24, 310);
+            this.unmuteTextBox.Location = new System.Drawing.Point(24, 378);
             this.unmuteTextBox.Margin = new System.Windows.Forms.Padding(6);
             this.unmuteTextBox.Name = "unmuteTextBox";
             this.unmuteTextBox.Size = new System.Drawing.Size(494, 44);
@@ -193,7 +206,8 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(699, 377);
+            this.ClientSize = new System.Drawing.Size(699, 454);
+            this.Controls.Add(this.buttonShiftPrtScn);
             this.Controls.Add(this.unmuteReset);
             this.Controls.Add(this.unmuteTextBox);
             this.Controls.Add(this.label3);
@@ -231,6 +245,7 @@
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.Button unmuteReset;
         private Shortcut.Forms.HotkeyTextBox unmuteTextBox;
+        private System.Windows.Forms.Button buttonShiftPrtScn;
     }
 }
 

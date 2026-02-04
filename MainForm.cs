@@ -1,6 +1,7 @@
 ﻿using MicMute.Audio;
 using Microsoft.Win32;
 using Shortcut;
+using Shortcut.Forms;
 using System;
 using System.Drawing;
 using System.IO;
@@ -35,6 +36,7 @@ namespace MicMute
         private string selectedDeviceId = string.Empty;
         private string selectedDeviceName = DEFAULT_RECORDING_DEVICE;
         private MicSelectorForm? micSelectorForm;
+        private readonly HotkeyConverter hotkeyConverter = new HotkeyConverter();
 
         enum MicStatus
         {
@@ -60,6 +62,7 @@ namespace MicMute
             deviceService = new MicrophoneDeviceService(deviceProvider);
             deviceService.SelectedDeviceChanged += DeviceService_SelectedDeviceChanged;
             deviceService.SelectedDeviceMuteStateChanged += DeviceService_SelectedDeviceMuteStateChanged;
+            AttachHotkeyTextBoxHandlers();
         }
 
         private void DeviceService_SelectedDeviceChanged(object? sender, IMicrophoneDevice? device)
@@ -94,50 +97,14 @@ namespace MicMute
 
             UpdateSelectedDevice();
 
-            // toggle
-            var hotkeyValue = registryKey.GetValue(registryKeyName) as string;
-            if (!string.IsNullOrWhiteSpace(hotkeyValue))
-            {
-                var converter = new Shortcut.Forms.HotkeyConverter();
-                if (converter.ConvertFromString(hotkeyValue) is Hotkey convertedHotkey)
-                {
-                    hotkey = convertedHotkey;
-                    if (!hotkeyBinder.IsHotkeyAlreadyBound(hotkey))
-                    {
-                        hotkeyBinder.Bind(hotkey).To(ToggleMicStatus);
-                    }
-                }
-            }
+            hotkey = LoadHotkey(registryKeyName, CreateDefaultToggleHotkey, persistDefault: true);
+            BindHotkey(hotkey, ToggleMicStatus);
 
-            // mute
-            hotkeyValue = registryKey.GetValue(registryKeyMute) as string;
-            if (!string.IsNullOrWhiteSpace(hotkeyValue))
-            {
-                var converter = new Shortcut.Forms.HotkeyConverter();
-                if (converter.ConvertFromString(hotkeyValue) is Hotkey convertedMuteHotkey)
-                {
-                    muteHotkey = convertedMuteHotkey;
-                    if (!hotkeyBinder.IsHotkeyAlreadyBound(muteHotkey))
-                    {
-                        hotkeyBinder.Bind(muteHotkey).To(MuteMicStatus);
-                    }
-                }
-            }
+            muteHotkey = LoadHotkey(registryKeyMute);
+            BindHotkey(muteHotkey, MuteMicStatus);
 
-            // unmute
-            hotkeyValue = registryKey.GetValue(registryKeyUnmute) as string;
-            if (!string.IsNullOrWhiteSpace(hotkeyValue))
-            {
-                var converter = new Shortcut.Forms.HotkeyConverter();
-                if (converter.ConvertFromString(hotkeyValue) is Hotkey convertedUnmuteHotkey)
-                {
-                    unMuteHotkey = convertedUnmuteHotkey;
-                    if (!hotkeyBinder.IsHotkeyAlreadyBound(unMuteHotkey))
-                    {
-                        hotkeyBinder.Bind(unMuteHotkey).To(UnMuteMicStatus);
-                    }
-                }
-            }
+            unMuteHotkey = LoadHotkey(registryKeyUnmute);
+            BindHotkey(unMuteHotkey, UnMuteMicStatus);
         }
 
         public void UpdateSelectedDevice()
@@ -244,52 +211,9 @@ namespace MicMute
                 MyHide();
                 e.Cancel = true;
 
-                hotkey = hotkeyTextBox.Hotkey;
-
-                if (hotkey == null)
-                {
-                    registryKey.DeleteValue(registryKeyName, false);
-                }
-                else
-                {
-                    if (!hotkeyBinder.IsHotkeyAlreadyBound(hotkey))
-                    {
-                        registryKey.SetValue(registryKeyName, hotkey);
-                        if (!hotkeyBinder.IsHotkeyAlreadyBound(hotkey)) hotkeyBinder.Bind(hotkey).To(ToggleMicStatus);
-                    }
-                }
-
-                muteHotkey = muteTextBox.Hotkey;
-
-                if (muteHotkey == null)
-                {
-                    registryKey.DeleteValue(registryKeyMute, false);
-                }
-                else
-                {
-                    if (!hotkeyBinder.IsHotkeyAlreadyBound(muteHotkey))
-                    {
-                        registryKey.SetValue(registryKeyMute, muteHotkey);
-                        if (!hotkeyBinder.IsHotkeyAlreadyBound(muteHotkey)) hotkeyBinder.Bind(muteHotkey).To(MuteMicStatus);
-                    }
-                }
-
-
-                unMuteHotkey = unmuteTextBox.Hotkey;
-
-                if (unMuteHotkey == null)
-                {
-                    registryKey.DeleteValue(registryKeyUnmute, false);
-                }
-                else
-                {
-                    if (!hotkeyBinder.IsHotkeyAlreadyBound(unMuteHotkey))
-                    {
-                        registryKey.SetValue(registryKeyUnmute, unMuteHotkey);
-                        if (!hotkeyBinder.IsHotkeyAlreadyBound(unMuteHotkey)) hotkeyBinder.Bind(unMuteHotkey).To(UnMuteMicStatus);
-                    }
-                }
-
+                PersistHotkey(hotkeyTextBox.Hotkey, registryKeyName, ToggleMicStatus, out hotkey);
+                PersistHotkey(muteTextBox.Hotkey, registryKeyMute, MuteMicStatus, out muteHotkey);
+                PersistHotkey(unmuteTextBox.Hotkey, registryKeyUnmute, UnMuteMicStatus, out unMuteHotkey);
             }
         }
 
@@ -298,6 +222,13 @@ namespace MicMute
             hotkeyTextBox.Hotkey = null;
             hotkeyTextBox.Text = "None";
         }
+
+        private void ButtonShiftPrtScn_Click(object sender, EventArgs e)
+        {
+            var hotkeyValue = CreateShiftPrintScreenHotkey();
+            ApplyHotkeySelection(hotkeyTextBox, hotkeyValue);
+        }
+
         private void muteReset_Click(object sender, EventArgs e)
         {
             muteTextBox.Hotkey = null;
@@ -372,6 +303,181 @@ namespace MicMute
             micSelectorForm.Dispose();
 
             UpdateSelectedDevice();
+        }
+
+        private void AttachHotkeyTextBoxHandlers()
+        {
+            AttachHotkeyHandlers(hotkeyTextBox);
+            AttachHotkeyHandlers(muteTextBox);
+            AttachHotkeyHandlers(unmuteTextBox);
+        }
+
+        private void AttachHotkeyHandlers(HotkeyTextBox textBox)
+        {
+            textBox.KeyDown += HotkeyTextBox_KeyDown;
+            textBox.PreviewKeyDown += HotkeyTextBox_PreviewKeyDown;
+        }
+
+        private void HotkeyTextBox_PreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
+        {
+            if (e.KeyCode == Keys.PrintScreen || e.KeyCode == Keys.Snapshot)
+            {
+                e.IsInputKey = true;
+            }
+        }
+
+        private void HotkeyTextBox_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (sender is not HotkeyTextBox textBox)
+            {
+                return;
+            }
+
+            e.SuppressKeyPress = true;
+            e.Handled = true;
+
+            if (!TryCreateHotkeyFromKeyEvent(e, out var newHotkey) || newHotkey == null)
+            {
+                return;
+            }
+
+            ApplyHotkeySelection(textBox, newHotkey);
+        }
+
+        private void ApplyHotkeySelection(HotkeyTextBox textBox, Hotkey hotkeyValue)
+        {
+            textBox.Hotkey = hotkeyValue;
+            textBox.Text = SerializeHotkey(hotkeyValue);
+            textBox.SelectionStart = textBox.Text.Length;
+        }
+
+        private static bool TryCreateHotkeyFromKeyEvent(KeyEventArgs e, out Hotkey? newHotkey)
+        {
+            var key = e.KeyData & Keys.KeyCode;
+            if (key == Keys.None || IsModifierKey(key))
+            {
+                newHotkey = null;
+                return false;
+            }
+
+            var modifiers = Shortcut.Modifiers.None;
+            if (e.Control) modifiers |= Shortcut.Modifiers.Control;
+            if (e.Alt) modifiers |= Shortcut.Modifiers.Alt;
+            if (e.Shift) modifiers |= Shortcut.Modifiers.Shift;
+            if ((e.KeyData & Keys.LWin) == Keys.LWin || (e.KeyData & Keys.RWin) == Keys.RWin)
+            {
+                modifiers |= Shortcut.Modifiers.Win;
+            }
+
+            newHotkey = new Hotkey(modifiers, key);
+            return true;
+        }
+
+        private static bool IsModifierKey(Keys key)
+        {
+            return key == Keys.ControlKey
+                || key == Keys.Control
+                || key == Keys.LControlKey
+                || key == Keys.RControlKey
+                || key == Keys.Menu
+                || key == Keys.Alt
+                || key == Keys.LMenu
+                || key == Keys.RMenu
+                || key == Keys.ShiftKey
+                || key == Keys.Shift
+                || key == Keys.LShiftKey
+                || key == Keys.RShiftKey
+                || key == Keys.LWin
+                || key == Keys.RWin;
+        }
+
+        private Hotkey? LoadHotkey(string registryValueName, Func<Hotkey>? defaultFactory = null, bool persistDefault = false)
+        {
+            var storedValue = registryKey.GetValue(registryValueName) as string;
+            var parsedHotkey = TryParseHotkey(storedValue);
+            if (parsedHotkey != null)
+            {
+                return parsedHotkey;
+            }
+
+            if (defaultFactory == null)
+            {
+                return null;
+            }
+
+            var defaultHotkey = defaultFactory();
+            if (persistDefault)
+            {
+                SaveHotkey(registryValueName, defaultHotkey);
+            }
+
+            return defaultHotkey;
+        }
+
+        private Hotkey? TryParseHotkey(string? serializedHotkey)
+        {
+            if (string.IsNullOrWhiteSpace(serializedHotkey))
+            {
+                return null;
+            }
+
+            try
+            {
+                return hotkeyConverter.ConvertFromInvariantString(serializedHotkey) as Hotkey
+                    ?? hotkeyConverter.ConvertFromString(serializedHotkey) as Hotkey;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private void PersistHotkey(Hotkey? updatedHotkey, string registryValueName, Action callback, out Hotkey? field)
+        {
+            field = updatedHotkey;
+            if (updatedHotkey == null)
+            {
+                registryKey.DeleteValue(registryValueName, false);
+                return;
+            }
+
+            SaveHotkey(registryValueName, updatedHotkey);
+            BindHotkey(updatedHotkey, callback);
+        }
+
+        private void SaveHotkey(string registryValueName, Hotkey hotkeyValue)
+        {
+            registryKey.SetValue(registryValueName, SerializeHotkey(hotkeyValue));
+        }
+
+        private string SerializeHotkey(Hotkey hotkeyValue)
+        {
+            return hotkeyConverter.ConvertToInvariantString(hotkeyValue)
+                   ?? hotkeyValue.ToString()
+                   ?? string.Empty;
+        }
+
+        private void BindHotkey(Hotkey? hotkeyValue, Action callback)
+        {
+            if (hotkeyValue == null)
+            {
+                return;
+            }
+
+            if (!hotkeyBinder.IsHotkeyAlreadyBound(hotkeyValue))
+            {
+                hotkeyBinder.Bind(hotkeyValue).To(callback);
+            }
+        }
+
+        private static Hotkey CreateDefaultToggleHotkey()
+        {
+            return new Hotkey(Shortcut.Modifiers.None, Keys.Pause);
+        }
+
+        private static Hotkey CreateShiftPrintScreenHotkey()
+        {
+            return new Hotkey(Shortcut.Modifiers.Shift, Keys.PrintScreen);
         }
     }
 }
